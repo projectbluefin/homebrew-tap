@@ -96,6 +96,53 @@ run_uninst "$case_dir" || fail "chairlift uninstall fails when only the compiled
 [ ! -s "$tmp/compiled" ] || fail "chairlift uninstall compiled an empty schema directory"
 [ ! -e "$case_dir/$schemas/gschemas.compiled" ] || fail "chairlift uninstall left a stale compiled cache"
 
+# --- every cask: uninstall removes exactly the files install copied home ---
+# Install and uninstall name these files in two separate lists. A file missing
+# from the second stays behind after `brew uninstall`; a settings schema that
+# stays behind also keeps the compiled cache from ever being dropped. A path
+# only the second names would delete a file the cask never installed.
+copied_and_removed() { # cask: print "copy PATH" and "remove PATH" lines
+  awk '
+    { sub(/^[[:space:]]+/, "") }
+    /^#/ { next }
+    { buf = (buf == "" ? $0 : buf " " $0) }
+    !/,$/ { print buf; buf = "" }
+  ' "$1" | while IFS= read -r stmt; do
+    if [[ $stmt == copy\ * ]]; then
+      if ! [[ $stmt =~ ^copy\ \"[^\"]+\",\ *\"([^\"]+)\",\ *target_base:\ :home$ ]]; then
+        echo "cannot parse: $stmt" >&2
+        return 1
+      fi
+      echo "copy ${BASH_REMATCH[1]}"
+    elif [[ $stmt == remove\ * && $stmt != *symlink_target_contains:* ]]; then
+      if ! [[ $stmt =~ ^remove\ \[(.+)\],\ *base:\ :home$ ]]; then
+        echo "cannot parse: $stmt" >&2
+        return 1
+      fi
+      grep -oE '"[^"]+"' <<<"${BASH_REMATCH[1]}" | sed -E 's/^"(.*)"$/remove \1/'
+    fi
+  done
+}
+
+with_copies=0
+for cask in Casks/*.rb; do
+  name=$(basename "$cask" .rb)
+  if ! pairs=$(copied_and_removed "$cask"); then
+    fail "$name copy or remove steps could not be read"
+    continue
+  fi
+  copied=$(sed -n 's/^copy //p' <<<"$pairs" | sort)
+  removed=$(sed -n 's/^remove //p' <<<"$pairs" | sort)
+  [ -z "$copied" ] || with_copies=$((with_copies + 1))
+  while IFS= read -r path; do
+    [ -z "$path" ] || fail "$name uninstall leaves $path behind"
+  done < <(comm -23 <(echo "$copied") <(echo "$removed"))
+  while IFS= read -r path; do
+    [ -z "$path" ] || fail "$name uninstall removes $path, which no copy step installs"
+  done < <(comm -13 <(echo "$copied") <(echo "$removed"))
+done
+[ "$with_copies" -gt 0 ] || fail "no cask copies files into the home directory; the uninstall check saw nothing"
+
 # --- bluefin-report, chairlift: preflight rewrites make menu launches work ---
 # A menu launch has no Homebrew PATH. The preflight `inreplace` steps point the
 # wrapper at this prefix's brew and binary, and the .desktop entry at the
