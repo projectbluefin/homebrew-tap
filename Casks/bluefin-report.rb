@@ -1,9 +1,9 @@
 cask "bluefin-report" do
   arch arm: "arm64", intel: "amd64"
 
-  version "26.12.2"
-  sha256 arm64_linux:  "0a588efe345caa8acf29a36719350f1b2d82f01758304caeee6b00ee46689bf0",
-         x86_64_linux: "436d1e2949ddab985a498e74da13fe46c67f9f029e6e9cea621bb0b4fb983b98"
+  version "26.12.3"
+  sha256 arm64_linux:  "dc6001adce134a7c48eabf4a4d8ad85bab2429cb0cede5a268c7e9e427130d11",
+         x86_64_linux: "a4f263b2191c23bf02b1efc356664c3e8d21f9a2444bb23959bfdd1af1520ab1"
 
   url "https://github.com/projectbluefin/bluefin-report/releases/download/#{version}/bluefin-report_#{version}_linux_#{arch}.tar.gz"
   name "Report a problem"
