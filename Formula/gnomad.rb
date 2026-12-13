@@ -10,9 +10,9 @@ class Gnomad < Formula
     strategy :github_releases
   end
 
-  depends_on linux: :any
   depends_on "rust" => :build
   depends_on "gowall"
+  depends_on linux: :any
   depends_on "projectbluefin/tap/tinty"
 
   def install
