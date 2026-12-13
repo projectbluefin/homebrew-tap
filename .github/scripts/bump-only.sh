@@ -1,16 +1,41 @@
 #!/usr/bin/env bash
-# Exits 0 only when a pull request changes nothing but cask `version` and `sha256` lines.
+# Exits 0 only when a pull request changes package versions and checksums.
 # stdin: `gh api --paginate repos/{owner}/{repo}/pulls/{n}/files` output (one or more JSON arrays).
-# The version charset excludes `/` and quotes so a bump cannot redirect the cask's url path.
+# Formula release URLs may change only between versioned GitHub tag archives for the same repo.
 set -euo pipefail
 
 jq -se '
+  def version_or_sha_line:
+    test("^[-+] *(version \"[0-9A-Za-z._,-]+\"|(sha256 +)?([a-z0-9_]+: *)?\"[0-9a-f]{64}\",?) *$");
+  def formula_tag_url_line:
+    test("^[-+] +url \"https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/archive/refs/tags/v[0-9]+(\\.[0-9]+)+\\.tar\\.gz\" *$");
+  def normalized_formula_tag_url:
+    sub("^[-+] +url \""; "")
+    | sub("\" *$"; "")
+    | sub("/refs/tags/v[0-9]+(\\.[0-9]+)+\\.tar\\.gz$"; "/refs/tags/v<VERSION>.tar.gz");
+  def safe_formula_url_change($changes):
+    [$changes[] | select(test("^- +url "))] as $old
+    | [$changes[] | select(test("^\\+ +url "))] as $new
+    | if ($old | length) == 0 and ($new | length) == 0 then true
+      elif ($old | length) == 1 and ($new | length) == 1
+        and ($old[0] | formula_tag_url_line)
+        and ($new[0] | formula_tag_url_line)
+        and $old[0] != $new[0]
+        and ($old[0] | normalized_formula_tag_url) == ($new[0] | normalized_formula_tag_url)
+        and any($changes[]; test("^\\+ *(sha256 +)?([a-z0-9_]+: *)?\"[0-9a-f]{64}\",? *$")) then true
+      else false end;
   add // [] | length > 0 and all(.[];
-    (.filename | test("^Casks/[a-z0-9-]+\\.rb$"))
+    (.filename | test("^(Casks|Formula)/[a-z0-9-]+\\.rb$"))
     and .status == "modified"
-    and ([(.patch // "") | split("\n")[] | select(test("^[-+]"))]
-         | length > 0
-           and any(.[]; test("^\\+"))
-           and all(.[];
-             test("^[-+] *(version \"[0-9A-Za-z._,-]+\"|(sha256 +)?([a-z0-9_]+: *)?\"[0-9a-f]{64}\",?) *$"))))
+    and (. as $file
+      | [(.patch // "") | split("\n")[] | select(test("^[-+]"))] as $changes
+      | ($changes | length) > 0
+        and any($changes[]; test("^\\+"))
+        and all($changes[];
+          version_or_sha_line
+          or (($file.filename | startswith("Formula/")) and formula_tag_url_line))
+        and (if ($file.filename | startswith("Formula/"))
+             then safe_formula_url_change($changes)
+             else true end))
+  )
 ' >/dev/null

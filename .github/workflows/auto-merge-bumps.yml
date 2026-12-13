@@ -67,9 +67,9 @@ jobs:
             exit 0
           fi
 
-          # Enforce strict bump-only diff: only version and sha256 lines in Casks/*.rb
+          # Enforce strict bump-only diff: package version/checksum changes in Casks/*.rb or Formula/*.rb
           if ! gh api --paginate "repos/$REPO/pulls/$pr_number/files" | .github/scripts/bump-only.sh; then
-            echo "PR #$pr_number diff touched lines outside version/sha256 — skipping"
+            echo "PR #$pr_number diff contains changes outside package version, safe formula release URL, or checksum fields — skipping"
             echo "qualified=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi

@@ -33,9 +33,26 @@ arch=$(file Casks/chairlift.rb modified "@@ -3,6 +3,6 @@
 +         intel:        \"$h2\",
 +         arm64_linux:  \"$h2\",
 +         x86_64_linux: \"$h2\"")
+formula=$(file Formula/x.rb modified "@@ -1,2 +1,2 @@
+-  url \"https://github.com/owner/repo/archive/refs/tags/v1.0.0.tar.gz\"
+-  sha256 \"$h1\"
++  url \"https://github.com/owner/repo/archive/refs/tags/v1.1.0.tar.gz\"
++  sha256 \"$h2\"")
+formula_version=$(file Formula/x.rb modified "@@ -1,2 +1,2 @@
+-  version \"1.0.0\"
+-  sha256 \"$h1\"
++  version \"1.1.0\"
++  sha256 \"$h2\"")
+formula_bad_repo=$(file Formula/x.rb modified "@@ -1,2 +1,2 @@
+-  url \"https://github.com/owner/repo/archive/refs/tags/v1.0.0.tar.gz\"
+-  sha256 \"$h1\"
++  url \"https://github.com/other/repo/archive/refs/tags/v1.1.0.tar.gz\"
++  sha256 \"$h2\"")
 
 check 0 "single-arch bump" "[$single]"
 check 0 "multi-arch bump" "[$arch]"
+check 0 "formula URL and checksum bump" "[$formula]"
+check 0 "formula version and checksum bump" "[$formula_version]"
 check 0 "paginated pages" "[$single] [$arch]"
 check 1 "empty file list" "[]"
 check 1 "url change" "[$(file Casks/x.rb modified '@@ -1 +1 @@
@@ -62,7 +79,7 @@ check 1 "removed cask" "[$(file Casks/x.rb removed "$bump")]"
 check 1 "renamed cask" "[$(file Casks/x.rb renamed "$bump")]"
 check 1 "nested cask path" "[$(file Casks/sub/x.rb modified "$bump")]"
 check 1 "uppercase cask name" "[$(file Casks/X.rb modified "$bump")]"
-check 1 "formula file" "[$(file Formula/x.rb modified "$bump")]"
+check 1 "formula URL repo change" "[$formula_bad_repo]"
 check 1 "context-only patch" "[$(file Casks/x.rb modified '@@ -1 +1 @@
  cask "x" do')]"
 check 1 "empty patch" "[$(file Casks/x.rb modified '')]"
