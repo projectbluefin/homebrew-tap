@@ -36,6 +36,8 @@ cask "bluefin-report"
 - **`chairlift`**: System management tool for bootc-based installations
 - **`bluefin-wallpapers-extra`**: Extra wallpaper collection for Bluefin desktop
 - **`bluefin-report`**: "Report a problem" app to review and share a privacy-scrubbed system report as a GitHub issue
+- **`gnomad`**: Terminal UI for managing tinted color schemes and wallpapers in GNOME
+- **`tinty`**: Apply Base16 and Base24 color schemes to supported apps
 
 ## Automation and Releasing
 
