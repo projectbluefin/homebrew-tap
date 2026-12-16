@@ -1,11 +1,11 @@
 cask "chairlift" do
   arch arm: "arm64", intel: "amd64"
 
-  version "26.12.7"
-  sha256 arm:          "9269f9dc3016d415683228ff948adce39ef09a7c55e726b49e13bf62eb05455f",
-         intel:        "f75bcca4a0fe11e19b95e183b44263849cb8a71ba7d29f02d1a0f3117a1a64e6",
-         arm64_linux:  "9269f9dc3016d415683228ff948adce39ef09a7c55e726b49e13bf62eb05455f",
-         x86_64_linux: "f75bcca4a0fe11e19b95e183b44263849cb8a71ba7d29f02d1a0f3117a1a64e6"
+  version "26.12.9"
+  sha256 arm:          "06773af1aa546a0bd74d53230384beb2d287928d3747f748035f164488439a83",
+         intel:        "5ad5c7fd9db8debd3b80338a6613f0ea3a2a771835f577eb2a469d26681015ce",
+         arm64_linux:  "06773af1aa546a0bd74d53230384beb2d287928d3747f748035f164488439a83",
+         x86_64_linux: "5ad5c7fd9db8debd3b80338a6613f0ea3a2a771835f577eb2a469d26681015ce"
 
   url "https://github.com/projectbluefin/chairlift/releases/download/v#{version}/chairlift_#{version}_linux_#{arch}.tar.gz"
   name "ChairLift"
