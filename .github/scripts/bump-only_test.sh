@@ -125,5 +125,34 @@ check 1 "removal-only version and sha256 patch" "[$(file Casks/x.rb modified "@@
 -  version \"1.0\"
 -  sha256 \"$h1\"
  cask \"x\" do")]"
+# Every file must raise its version; a checksum-only change or a downgrade waits for a person.
+check 0 "nested date version bump" "[$(file Casks/x.rb modified "@@ -1,3 +1,3 @@
+   on_linux do
+-    version \"2026-11-04\"
+-    sha256 \"$h1\"
++    version \"2026-12-01\"
++    sha256 \"$h2\"")]"
+check 1 "checksum-only change" "[$(file Casks/x.rb modified "@@ -1,2 +1,2 @@
+   version \"26.12.11\"
+-  sha256 \"$h1\"
++  sha256 \"$h2\"")]"
+check 1 "cask version downgrade" "[$(file Casks/x.rb modified "@@ -1,2 +1,2 @@
+-  version \"26.12.11\"
+-  sha256 \"$h1\"
++  version \"26.12.9\"
++  sha256 \"$h2\"")]"
+check 1 "cask same version" "[$(file Casks/x.rb modified "@@ -1,2 +1,2 @@
+-  version \"26.12.11\"
+-  sha256 \"$h1\"
++  version \"26.12.11\"
++  sha256 \"$h2\"")]"
+check 1 "formula URL downgrade" "[$(file Formula/x.rb modified "@@ -1,2 +1,2 @@
+-  url \"https://github.com/owner/repo/archive/refs/tags/v1.1.0.tar.gz\"
+-  sha256 \"$h1\"
++  url \"https://github.com/owner/repo/archive/refs/tags/v1.0.9.tar.gz\"
++  sha256 \"$h2\"")]"
+check 1 "checksum-only change beside a real bump" "[$single, $(file Casks/y.rb modified "@@ -1 +1 @@
+-  sha256 \"$h1\"
++  sha256 \"$h2\"")]"
 [ "$fails" -eq 0 ] && echo "bump-only: all checks passed"
 exit "$fails"
