@@ -23,6 +23,7 @@ jq -se '
     changed_versions($changes; "-") as $old
     | changed_versions($changes; "+") as $new
     | ($old | length) == 1 and ($new | length) == 1
+      and all($old[0], $new[0]; test("^[0-9]+([.-][0-9]+)*$"))
       and ($new[0] | version_key) > ($old[0] | version_key);
   def safe_formula_url_change($changes):
     [$changes[] | select(test("^- +url "))] as $old

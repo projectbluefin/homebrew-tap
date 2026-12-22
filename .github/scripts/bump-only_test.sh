@@ -154,5 +154,10 @@ check 1 "formula URL downgrade" "[$(file Formula/x.rb modified "@@ -1,2 +1,2 @@
 check 1 "checksum-only change beside a real bump" "[$single, $(file Casks/y.rb modified "@@ -1 +1 @@
 -  sha256 \"$h1\"
 +  sha256 \"$h2\"")]"
+check 1 "release to pre-release of the same version" "[$(file Casks/x.rb modified "@@ -1,2 +1,2 @@
+-  version \"1.2.0\"
+-  sha256 \"$h1\"
++  version \"1.2.0-rc1\"
++  sha256 \"$h2\"")]"
 [ "$fails" -eq 0 ] && echo "bump-only: all checks passed"
 exit "$fails"
