@@ -47,6 +47,52 @@ jobs:
 
       - run: brew test-bot --only-tap-syntax
 
+  formula-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Test formula selection script
+        run: .github/scripts/changed-formulae_test.sh
+
+      - name: List formulae to build
+        id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          formulae="$(.github/scripts/changed-formulae.sh)"
+          echo "formulae=$formulae" >>"$GITHUB_OUTPUT"
+
+      # Replaces the checkout above with the tap, at the same commit.
+      - name: Set up Homebrew
+        id: set-up-homebrew
+        if: steps.changed.outputs.formulae != ''
+        uses: Homebrew/actions/setup-homebrew@ceec4e8419bb3c97ce96e9dda7738499ed5f869d # 2026.11.14.1
+
+      - name: Build and test formulae
+        if: steps.changed.outputs.formulae != ''
+        env:
+          FORMULAE: ${{ steps.changed.outputs.formulae }}
+          TAP: ${{ steps.set-up-homebrew.outputs.tap-name }}
+        run: |
+          read -ra names <<<"$FORMULAE"
+          refs=()
+          for name in "${names[@]}"; do
+            refs+=("$TAP/$name")
+          done
+          brew install --build-from-source "${refs[@]}"
+          for ref in "${refs[@]}"; do
+            brew test "$ref"
+          done
+
   bump-only-gate:
     runs-on: ubuntu-latest
     permissions:
