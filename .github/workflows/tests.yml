@@ -47,6 +47,49 @@ jobs:
 
       - run: brew test-bot --only-tap-syntax
 
+  formula-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      # HEAD^1 is the base branch in a pull request or merge queue run, and the
+      # previous commit after a squash merge.
+      - name: List formulae to build
+        id: changed
+        run: |
+          changed="$(git diff --name-only --diff-filter=AMR HEAD^1 HEAD)"
+          if grep -qxF .github/workflows/tests.yml <<<"$changed"; then
+            files="$(git ls-files 'Formula/*.rb')"
+          else
+            files="$(git diff --name-only --diff-filter=AMR HEAD^1 HEAD -- 'Formula/*.rb')"
+          fi
+          formulae="$(sed -n 's|^Formula/\(.*\)\.rb$|\1|p' <<<"$files" | tr '\n' ' ')"
+          echo "formulae=$formulae" >>"$GITHUB_OUTPUT"
+
+      # Replaces the checkout above with the tap, at the same commit.
+      - name: Set up Homebrew
+        id: set-up-homebrew
+        if: steps.changed.outputs.formulae != ''
+        uses: Homebrew/actions/setup-homebrew@ceec4e8419bb3c97ce96e9dda7738499ed5f869d # 2026.11.14.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and test formulae
+        if: steps.changed.outputs.formulae != ''
+        env:
+          FORMULAE: ${{ steps.changed.outputs.formulae }}
+          TAP: ${{ steps.set-up-homebrew.outputs.tap-name }}
+        run: |
+          for name in $FORMULAE; do
+            brew install --build-from-source "$TAP/$name"
+            brew test "$TAP/$name"
+          done
+
   bump-only-gate:
     runs-on: ubuntu-latest
     permissions:
