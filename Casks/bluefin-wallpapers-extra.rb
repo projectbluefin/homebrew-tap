@@ -1,7 +1,7 @@
 cask "bluefin-wallpapers-extra" do
   on_linux do
-    version "2026-11-04"
-    sha256 "9d73f56fcecd47f7cc89095414d26595b7a244db36b284704c6854908eba23d0"
+    version "2026-12-27"
+    sha256 "28e6c98cc026cd96422676c8a4387efa795726bfbac322a001702209242ec63a"
 
     url "https://github.com/projectbluefin/artwork/releases/download/bluefin-extra-v#{version}/bluefin-wallpapers-extra-gnome.tar.zstd"
   end
