@@ -159,5 +159,27 @@ check 1 "release to pre-release of the same version" "[$(file Casks/x.rb modifie
 -  sha256 \"$h1\"
 +  version \"1.2.0-rc1\"
 +  sha256 \"$h2\"")]"
+# Only the first version on each side is compared, so a file that changes more than one is rejected.
+check 1 "second version downgraded beside a raised one" "[$(file Casks/x.rb modified "@@ -1,4 +1,4 @@
+-  version \"1.0\"
+-  sha256 \"$h1\"
+-  version \"2.0\"
+-  sha256 \"$h1\"
++  version \"1.1\"
++  sha256 \"$h2\"
++  version \"1.9\"
++  sha256 \"$h2\"")]"
+check 1 "bump adds a second version" "[$(file Casks/x.rb modified "@@ -1,2 +1,3 @@
+-  version \"1.0\"
+-  sha256 \"$h1\"
++  version \"1.1\"
++  version \"0.9\"
++  sha256 \"$h2\"")]"
+check 1 "bump removes a second version" "[$(file Casks/x.rb modified "@@ -1,3 +1,2 @@
+-  version \"1.0\"
+-  version \"2.0\"
+-  sha256 \"$h1\"
++  version \"1.1\"
++  sha256 \"$h2\"")]"
 [ "$fails" -eq 0 ] && echo "bump-only: all checks passed"
 exit "$fails"
