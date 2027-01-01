@@ -108,45 +108,64 @@ jobs:
         run: |
           set -euo pipefail
 
-          RUN_LINK="[${RUN_URL}](${RUN_URL})"
-
-          if [[ -n "${EXISTING}" ]]; then
-            echo "Reopening existing alert issue #${EXISTING}"
-            gh issue reopen "${EXISTING}" --repo "${{ github.repository }}"
-            gh issue edit "${EXISTING}" \
-              --repo "${{ github.repository }}" \
-              --add-label 'kind/bug' \
-              --add-label 'priority/critical-urgent' \
-              --body "## CI alert: ${WORKFLOW} failed on \`${BRANCH}\`
-
-          Workflow run: ${RUN_LINK}
+          run_details="Workflow run: [${RUN_URL}](${RUN_URL})
           Commit: \`${COMMIT}\`
 
           ### Failed jobs
-          ${FAILURES}
+          ${FAILURES}"
 
-          This issue is automatically reopened when the build fails again.
-          "
+          heading="## CI alert: ${WORKFLOW} failed on \`${BRANCH}\`"
+
+          if [[ "$WORKFLOW" == "Auto-merge bump PRs" ]]; then
+            body="${heading}
+
+          Close this issue manually once every update listed below has merged or been resolved.
+          A successful run for another update does not close this issue."
+
+            # Only carry failures forward within the current open issue.
+            if [[ -n "$EXISTING" ]]; then
+              issue=$(gh issue view "$EXISTING" --repo "${{ github.repository }}" --json state,body)
+              if [[ $(jq -r .state <<< "$issue") == OPEN ]]; then
+                previous=$(jq -r .body <<< "$issue")
+                # Upgrade alerts written before the manual closure instructions.
+                legacy="This issue is automatically reopened when the build fails again."
+                if [[ "$previous" == *"$legacy" ]]; then
+                  previous=${previous%"$legacy"}
+                  body="${body}
+
+          ${previous#"$heading"}"
+                else
+                  body=$previous
+                fi
+              fi
+            fi
           else
-            echo "Creating new alert issue"
+            body="${heading}
+
+          This issue is automatically reopened when the build fails again."
+          fi
+
+          body="${body}
+
+          ${run_details}"
+
+          if [[ -n "$EXISTING" ]]; then
+            gh issue reopen "$EXISTING" --repo "${{ github.repository }}"
+            gh issue edit "$EXISTING" \
+              --repo "${{ github.repository }}" \
+              --add-label 'kind/bug' \
+              --add-label 'priority/critical-urgent' \
+              --body "$body"
+          else
             gh issue create \
               --repo "${{ github.repository }}" \
               --title "[CI] ${WORKFLOW} failed on main" \
               --label 'kind/bug,priority/critical-urgent' \
-              --body "## CI alert: ${WORKFLOW} failed on \`${BRANCH}\`
-
-          Workflow run: ${RUN_LINK}
-          Commit: \`${COMMIT}\`
-
-          ### Failed jobs
-          ${FAILURES}
-
-          This issue is automatically reopened when the build fails again.
-          "
+              --body "$body"
           fi
 
       - name: Close alert issue once main is green
-        if: github.event.workflow_run.conclusion == 'success' && steps.find.outputs.issue_number != ''
+        if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.name != 'Auto-merge bump PRs' && steps.find.outputs.issue_number != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EXISTING: ${{ steps.find.outputs.issue_number }}
