@@ -1,7 +1,8 @@
 name: Auto-merge bump PRs
 
 on:
-  workflow_run:
+  # Checks out only this repository's own scripts from main, never pull request code.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: ["brew test-bot"]
     types: [completed]
 
@@ -21,13 +22,6 @@ jobs:
     outputs:
       qualified: ${{ steps.check.outputs.qualified }}
     steps:
-      - name: Generate mergeraptor app token
-        id: app-token
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
-        with:
-          client-id: ${{ secrets.MERGERAPTOR_APP_ID }}
-          private-key: ${{ secrets.MERGERAPTOR_PRIVATE_KEY }}
-
       - name: Check out repo scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,7 +31,7 @@ jobs:
       - name: Verify candidate PR qualifies
         id: check
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           REPO: ${{ github.repository }}
         run: |
